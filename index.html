@@ -1,1 +1,459 @@
+import React, { useState, useMemo } from 'react';
+import { CheckSquare, Search, Navigation, Sun, Moon, CloudSun, Map, Filter, ArrowDown, LayoutGrid, List, ExternalLink, MapPin } from 'lucide-react';
 
+// --- 18區完整數據 (保持不變) ---
+const HK_18_DISTRICTS_DATA = {
+  "港島區": {
+    "中西區": [
+      { name: "西港城", geoIndex: 10 }, { name: "海味街", geoIndex: 12 }, { name: "摩羅街", geoIndex: 15 },
+      { name: "文武廟", geoIndex: 18 }, { name: "PMQ元創方", geoIndex: 20 }, { name: "中環SOHO", geoIndex: 22 },
+      { name: "蘭桂坊", geoIndex: 25 }, { name: "中環大館", geoIndex: 28 }, { name: "石板街", geoIndex: 30 },
+      { name: "皇后像廣場", geoIndex: 35 }, { name: "終審法院", geoIndex: 36 }, { name: "滙豐總行大廈", geoIndex: 38 },
+      { name: "聖約翰座堂及建築群", geoIndex: 40 }, { name: "政府山", geoIndex: 42 }, { name: "香港禮賓府", geoIndex: 43 },
+      { name: "山頂纜車", geoIndex: 45 }, { name: "山頂凌霄閣", geoIndex: 48 }, { name: "摩星嶺炮台", geoIndex: 5 },
+      { name: "香港大學", geoIndex: 8 }, { name: "西營盤社區綜合大樓", geoIndex: 9 }, { name: "中山史蹟徑", geoIndex: 19 },
+      { name: "孫中山紀念館", geoIndex: 21 }, { name: "香港醫學博物館", geoIndex: 23 }, { name: "都爹利街石階及煤氣路燈", geoIndex: 32 },
+      { name: "香港外國記者會", geoIndex: 33 }, { name: "怡和大廈", geoIndex: 50 }, { name: "郵政總局", geoIndex: 51 },
+      { name: "中環碼頭", geoIndex: 52 }, { name: "海事博物館", geoIndex: 53 }, { name: "國際金融中心", geoIndex: 54 },
+      { name: "香港大會堂", geoIndex: 55 }, { name: "和平紀念碑", geoIndex: 56 }, { name: "中銀大廈", geoIndex: 58 },
+      { name: "香港茶具文物館", geoIndex: 60 }, { name: "政府總部", geoIndex: 65 }
+    ],
+    "灣仔區": [
+      { name: "金紫荊廣場", geoIndex: 10 }, { name: "香港會議展覽中心", geoIndex: 12 }, { name: "舊灣仔警署", geoIndex: 15 },
+      { name: "The Pawn(和昌大押)", geoIndex: 20 }, { name: "灣仔利東街(囍帖街)", geoIndex: 22 }, { name: "合和中心", geoIndex: 25 },
+      { name: "舊灣仔郵政局", geoIndex: 28 }, { name: "舊灣仔街市", geoIndex: 30 }, { name: "香港故事館(藍屋)", geoIndex: 32 },
+      { name: "寶雲道姻緣石", geoIndex: 35 }, { name: "跑馬地馬場", geoIndex: 40 }, { name: "香港墳場", geoIndex: 42 },
+      { name: "時代廣場", geoIndex: 50 }, { name: "鵝頸橋橋底", geoIndex: 52 }, { name: "怡和午炮", geoIndex: 55 },
+      { name: "維多利亞公園", geoIndex: 60 }, { name: "中央圖書館", geoIndex: 62 }, { name: "大坑蓮花宮", geoIndex: 65 },
+      { name: "大坑舞火龍博物館", geoIndex: 66 }, { name: "虎豹別墅", geoIndex: 70 }, { name: "勵德邨", geoIndex: 72 }
+    ],
+    "東區": [
+      { name: "油街實現", geoIndex: 10 }, { name: "皇都戲院", geoIndex: 15 }, { name: "新光戲院", geoIndex: 18 },
+      { name: "北角電車總站(春秧街)", geoIndex: 20 }, { name: "鰂魚涌怪獸大廈", geoIndex: 30 }, { name: "林邊生物多樣性自然教育中心", geoIndex: 35 },
+      { name: "西灣河太安樓", geoIndex: 40 }, { name: "香港電影資料館", geoIndex: 42 }, { name: "葛量洪號滅火輪展覽館", geoIndex: 45 },
+      { name: "蘇豪東", geoIndex: 46 }, { name: "筲箕灣東大街", geoIndex: 50 }, { name: "筲箕灣天后廟", geoIndex: 52 },
+      { name: "譚公仙聖廟", geoIndex: 53 }, { name: "阿公岩", geoIndex: 55 }, { name: "香港海防博物館", geoIndex: 58 },
+      { name: "舊鯉魚門軍營", geoIndex: 60 }, { name: "羅屋民俗館", geoIndex: 65 }, { name: "柴灣公園古炮", geoIndex: 68 },
+      { name: "大潭郊野公園", geoIndex: 80 }
+    ],
+    "南區": [
+      { name: "薄扶林邨", geoIndex: 10 }, { name: "薄扶林水塘/郊野公園", geoIndex: 12 }, { name: "伯大尼修院", geoIndex: 15 },
+      { name: "大學堂(道格拉斯堡)", geoIndex: 18 }, { name: "數碼港", geoIndex: 20 }, { name: "華富邨瀑布灣公園", geoIndex: 25 },
+      { name: "香港仔避風塘/珍寶海鮮舫", geoIndex: 30 }, { name: "蒲窩青少年中心", geoIndex: 32 }, { name: "香港警察學院", geoIndex: 35 },
+      { name: "海洋公園", geoIndex: 40 }, { name: "淺水灣泳灘", geoIndex: 50 }, { name: "舂坎角炮台", geoIndex: 55 },
+      { name: "赤柱美利樓", geoIndex: 60 }, { name: "赤柱市集/大街", geoIndex: 62 }, { name: "舊赤柱警署", geoIndex: 63 },
+      { name: "赤柱監獄", geoIndex: 65 }, { name: "大潭水塘", geoIndex: 70 }, { name: "鶴咀燈塔", geoIndex: 80 },
+      { name: "大浪灣石刻", geoIndex: 85 }
+    ]
+  },
+  "九龍區": {
+    "油尖旺區": [
+      { name: "天星碼頭", geoIndex: 5 }, { name: "海港城", geoIndex: 8 }, { name: "1881 Heritage", geoIndex: 10 },
+      { name: "前九廣鐵路鐘樓", geoIndex: 12 }, { name: "香港文化中心", geoIndex: 13 }, { name: "香港藝術館", geoIndex: 14 },
+      { name: "香港太空館", geoIndex: 15 }, { name: "半島酒店", geoIndex: 18 }, { name: "重慶大廈(彌敦道)", geoIndex: 20 },
+      { name: "九龍公園", geoIndex: 25 }, { name: "古物古蹟辦事處", geoIndex: 26 }, { name: "聖安德烈堂", geoIndex: 27 },
+      { name: "香港歷史博物館", geoIndex: 30 }, { name: "香港科學館", geoIndex: 31 }, { name: "西九文化區", geoIndex: 35 },
+      { name: "M+", geoIndex: 36 }, { name: "香港故宮文化博物館", geoIndex: 37 }, { name: "戲曲中心", geoIndex: 38 },
+      { name: "天際100香港觀景台", geoIndex: 39 }, { name: "佐敦/廟街夜市", geoIndex: 45 }, { name: "油麻地警署", geoIndex: 48 },
+      { name: "百老匯電影中心/kubrick", geoIndex: 49 }, { name: "油麻地果欄", geoIndex: 50 }, { name: "油麻地戲院", geoIndex: 51 },
+      { name: "油麻地紅磚屋", geoIndex: 52 }, { name: "廣華醫院/登打士街", geoIndex: 55 }, { name: "女人街/金魚街", geoIndex: 60 },
+      { name: "波鞋街", geoIndex: 61 }, { name: "西洋菜街", geoIndex: 62 }, { name: "朗豪坊", geoIndex: 63 },
+      { name: "旺角花墟", geoIndex: 70 }, { name: "園圃街雀鳥花園", geoIndex: 71 }, { name: "界限街", geoIndex: 75 },
+      { name: "雷生春", geoIndex: 80 }
+    ],
+    "深水埗區": [
+      { name: "界限街/大南街", geoIndex: 10 }, { name: "深水埗大南街", geoIndex: 12 }, { name: "鈕扣街/花邊街/珠仔街", geoIndex: 15 },
+      { name: "鴨寮街跳蚤市場", geoIndex: 18 }, { name: "深水埗警署", geoIndex: 20 }, { name: "西九龍中心/欽州街", geoIndex: 22 },
+      { name: "高登/黃金電腦商場", geoIndex: 25 }, { name: "嘉頓有限公司", geoIndex: 28 }, { name: "美荷樓生活館", geoIndex: 30 },
+      { name: "李鄭屋漢墓博物館", geoIndex: 35 }, { name: "賽馬會創意藝術中心", geoIndex: 40 }, { name: "長沙灣時裝街", geoIndex: 45 },
+      { name: "荔枝角公園(嶺南之風)", geoIndex: 50 }, { name: "美孚新邨", geoIndex: 52 }, { name: "饒宗頤文化館", geoIndex: 55 }
+    ],
+    "九龍城區": [
+      { name: "黃埔新天地", geoIndex: 10 }, { name: "紅磡觀音廟", geoIndex: 15 }, { name: "高山劇場", geoIndex: 20 },
+      { name: "土家故事館", geoIndex: 25 }, { name: "海心公園", geoIndex: 28 }, { name: "牛棚藝術村", geoIndex: 30 },
+      { name: "啟德郵輪碼頭", geoIndex: 35 }, { name: "啟德跑道公園", geoIndex: 36 }, { name: "宋王臺公園", geoIndex: 40 },
+      { name: "九龍城美食街", geoIndex: 45 }, { name: "九龍寨城公園", geoIndex: 50 }, { name: "九龍仔公園", geoIndex: 55 },
+      { name: "石屋家園", geoIndex: 60 }, { name: "九龍塘/香港浸會大學", geoIndex: 65 }
+    ],
+    "黃大仙區": [
+      { name: "新蒲崗八街", geoIndex: 10 }, { name: "彩虹邨", geoIndex: 15 }, { name: "牛池灣邨", geoIndex: 18 },
+      { name: "志蓮淨苑/南蓮園池", geoIndex: 20 }, { name: "荷里活廣場", geoIndex: 22 }, { name: "鳳德公園", geoIndex: 25 },
+      { name: "黃大仙祠", geoIndex: 30 }, { name: "摩士公園", geoIndex: 35 }, { name: "慈雲山觀音佛堂", geoIndex: 40 },
+      { name: "法藏寺", geoIndex: 42 }, { name: "獅子山公園", geoIndex: 50 }, { name: "獅子山郊野公園", geoIndex: 55 }
+    ],
+    "觀塘區": [
+      { name: "九龍灣國際展貿中心", geoIndex: 10 }, { name: "零碳天地", geoIndex: 12 }, { name: "九龍灣公園單車場", geoIndex: 15 },
+      { name: "佐敦谷公園", geoIndex: 18 }, { name: "觀塘海濱花園", geoIndex: 25 }, { name: "APM/裕民坊", geoIndex: 30 },
+      { name: "茶果嶺村", geoIndex: 40 }, { name: "茶果嶺天后廟", geoIndex: 42 }, { name: "鯉魚門燈塔", geoIndex: 50 },
+      { name: "鯉魚門海鮮美食村", geoIndex: 52 }, { name: "魔鬼山炮台", geoIndex: 60 }
+    ]
+  },
+  "新界區": {
+    "荃灣區": [
+      { name: "馬灣挪亞方舟", geoIndex: 5 }, { name: "馬灣公園", geoIndex: 6 }, { name: "深井天地父母廟", geoIndex: 10 },
+      { name: "南豐紗廠The Mills", geoIndex: 20 }, { name: "荃灣環境資源中心", geoIndex: 25 }, { name: "三棟屋博物館", geoIndex: 30 },
+      { name: "圓玄學院", geoIndex: 40 }, { name: "西方寺", geoIndex: 42 }, { name: "城門水塘", geoIndex: 50 },
+      { name: "大帽山郊野公園", geoIndex: 60 }, { name: "川龍村", geoIndex: 62 }
+    ],
+    "屯門區": [
+      { name: "T·PARK 源·區", geoIndex: 5 }, { name: "龍鼓灘", geoIndex: 10 }, { name: "青松觀", geoIndex: 20 },
+      { name: "青山禪院", geoIndex: 25 }, { name: "紅樓", geoIndex: 28 }, { name: "屯門避風塘", geoIndex: 35 },
+      { name: "三聖廟/三聖墟", geoIndex: 40 }, { name: "黃金海岸", geoIndex: 50 }, { name: "妙法寺", geoIndex: 60 }
+    ],
+    "元朗區": [
+      { name: "流浮山/下白泥碉堡", geoIndex: 5 }, { name: "屏山文物徑", geoIndex: 10 }, { name: "屏山天水圍文化康樂大樓", geoIndex: 12 },
+      { name: "香港濕地公園", geoIndex: 15 }, { name: "元朗市鎮公園百鳥塔", geoIndex: 25 }, { name: "元朗舊墟", geoIndex: 30 },
+      { name: "南生圍", geoIndex: 35 }, { name: "十八鄉大樹下天后古廟", geoIndex: 40 }, { name: "錦田紅磚屋", geoIndex: 45 },
+      { name: "錦田吉慶圍", geoIndex: 48 }, { name: "錦田水頭水尾村", geoIndex: 50 }, { name: "大欖郊野公園", geoIndex: 55 },
+      { name: "新田大夫第", geoIndex: 60 }, { name: "文天祥公園", geoIndex: 62 }, { name: "米埔", geoIndex: 70 }
+    ],
+    "北區": [
+      { name: "上水石湖墟", geoIndex: 10 }, { name: "上水圍", geoIndex: 12 }, { name: "上水廖萬石堂", geoIndex: 15 },
+      { name: "上水河上鄉居石侯公祠", geoIndex: 18 }, { name: "上水塱原濕地", geoIndex: 20 }, { name: "粉嶺圍", geoIndex: 30 },
+      { name: "粉嶺龍躍頭文物徑", geoIndex: 35 }, { name: "坪輋雲泉仙館", geoIndex: 40 }, { name: "沙頭角鏡蓉書屋", geoIndex: 50 },
+      { name: "沙頭角蓮麻坑村", geoIndex: 55 }, { name: "印洲塘海岸公園", geoIndex: 60 }
+    ],
+    "大埔區": [
+      { name: "嘉道理農場", geoIndex: 5 }, { name: "林村許願樹", geoIndex: 10 }, { name: "香港鐵路博物館", geoIndex: 20 },
+      { name: "大埔文武二帝廟", geoIndex: 22 }, { name: "大埔海濱公園", geoIndex: 30 }, { name: "慈山寺", geoIndex: 35 },
+      { name: "鳳園蝴蝶保育區", geoIndex: 38 }, { name: "大美督大壩", geoIndex: 45 }, { name: "八仙嶺郊野公園", geoIndex: 50 },
+      { name: "烏蛟騰抗日英烈紀念碑", geoIndex: 55 }, { name: "海下灣海岸公園", geoIndex: 60 }, { name: "塔門天后古廟", geoIndex: 70 },
+      { name: "東平洲", geoIndex: 80 }
+    ],
+    "沙田區": [
+      { name: "大圍/積存圍", geoIndex: 5 }, { name: "車公廟", geoIndex: 8 }, { name: "香港文化博物館", geoIndex: 10 },
+      { name: "曾大屋", geoIndex: 15 }, { name: "新城市廣場", geoIndex: 20 }, { name: "萬佛寺", geoIndex: 22 },
+      { name: "道風山基督教叢林", geoIndex: 25 }, { name: "沙田瀝源邨", geoIndex: 28 }, { name: "龍華酒店", geoIndex: 30 },
+      { name: "彭福公園/沙田馬場", geoIndex: 35 }, { name: "香港中文大學文物館", geoIndex: 40 }, { name: "香港科學園", geoIndex: 45 },
+      { name: "鞍山探索館", geoIndex: 50 }
+    ],
+    "西貢區": [
+      { name: "調景嶺茅湖山廢堡", geoIndex: 5 }, { name: "將軍澳/坑口", geoIndex: 10 }, { name: "前邵氏片場", geoIndex: 15 },
+      { name: "香港三育書院", geoIndex: 18 }, { name: "蠔涌車公廟", geoIndex: 25 }, { name: "西貢墟", geoIndex: 30 },
+      { name: "鹽田梓聖若瑟小堂", geoIndex: 35 }, { name: "橋咀洲菠蘿包石", geoIndex: 38 }, { name: "上窯民俗文物館", geoIndex: 45 },
+      { name: "萬宜水庫東壩", geoIndex: 50 }, { name: "糧船灣", geoIndex: 55 }
+    ],
+    "葵青區": [
+      { name: "葵青貨櫃碼頭", geoIndex: 10 }, { name: "葵涌關帝廟", geoIndex: 15 }, { name: "青衣海濱公園", geoIndex: 20 },
+      { name: "青衣公園", geoIndex: 25 }, { name: "青衣天后廟", geoIndex: 28 }, { name: "青嶼幹線觀景台", geoIndex: 35 }
+    ],
+    "離島區": [
+      { name: "坪洲", geoIndex: 10 }, { name: "長洲張保仔洞", geoIndex: 20 }, { name: "長洲北帝廟", geoIndex: 22 },
+      { name: "南丫島榕樹灣", geoIndex: 30 }, { name: "南丫島漁民文化村", geoIndex: 35 }, { name: "東涌炮台", geoIndex: 40 },
+      { name: "昂坪360/天壇大佛", geoIndex: 45 }, { name: "心經簡林", geoIndex: 48 }, { name: "大澳漁村棚屋", geoIndex: 55 },
+      { name: "大澳文物酒店", geoIndex: 58 }, { name: "分流炮台", geoIndex: 65 }
+    ]
+  }
+};
+
+const getSpotDetails = (rawSpot) => {
+  const n = rawSpot.name;
+  let time = "10:00 - 17:00"; 
+  let type = "day"; 
+  let tips = "建議日間自然光拍攝";
+
+  if (n.match(/(夜市|蘭桂坊|彌敦道|維多利亞港|幻彩|霓虹|廟街|軒尼詩道|西洋菜|朗豪坊|酒吧街|中銀|IFC|SOHO)/)) {
+    time = "18:30 - 22:00"; type = "night"; tips = "拍攝繁華夜景/霓虹燈/車軌";
+  } else if (n.match(/(山頂|日落|西九|海濱|下白泥|黃金海岸|大美督|數碼港|機場維修區|嘉頓山|鯉魚門|摩星嶺|東壩|龍鼓灘|西貢|大澳)/)) {
+    time = "16:30 - 19:00"; type = "sunset"; tips = "捕捉 Magic Hour 日落時刻";
+  } else if (n.match(/(公園|晨運|行山|郊野|寺|廟|志蓮|南蓮|大佛|心經|濕地|南生圍|植物園|古道|水塘|農場|蝴蝶|鶴咀)/)) {
+    time = "08:00 - 12:00"; type = "morning"; tips = "避開人流，晨光柔和，空氣感強";
+  } else if (n.match(/(博物館|商場|中心|大館|PMQ|南豐紗廠|M\+|戲院|藝術館|科學館|太空館|文物館|故事館|展覽)/)) {
+    time = "11:00 - 16:00"; type = "day"; tips = "室內拍攝，避開午飯人潮";
+  } else if (n.match(/(街市|果欄|深水埗|屋邨|大廈|石板街|村|圍|墟|街|樓|邨)/)) {
+    time = "09:30 - 16:30"; type = "day"; tips = "捕捉生活氣息，注意光差";
+  }
+
+  return { ...rawSpot, bestTime: time, type, tips };
+};
+
+const RouteApp = () => {
+  const [selectedDistrict, setSelectedDistrict] = useState("中西區");
+  const [completedTasks, setCompletedTasks] = useState([]);
+  const [hideCompleted, setHideCompleted] = useState(false);
+  const [showDistrictMenu, setShowDistrictMenu] = useState(false);
+
+  const currentRouteList = useMemo(() => {
+    let spots = [];
+    Object.values(HK_18_DISTRICTS_DATA).forEach(region => {
+      if (region[selectedDistrict]) {
+        spots = region[selectedDistrict];
+      }
+    });
+    const sortedSpots = [...spots].sort((a, b) => a.geoIndex - b.geoIndex);
+    return sortedSpots.map(spot => getSpotDetails(spot));
+  }, [selectedDistrict]);
+
+  const toggleTask = (spotName) => {
+    if (completedTasks.includes(spotName)) {
+      setCompletedTasks(completedTasks.filter(s => s !== spotName));
+    } else {
+      setCompletedTasks([...completedTasks, spotName]);
+    }
+  };
+
+  const progress = useMemo(() => {
+    const total = currentRouteList.length;
+    const done = currentRouteList.filter(s => completedTasks.includes(s.name)).length;
+    return { total, done, percentage: total === 0 ? 0 : Math.round((done / total) * 100) };
+  }, [currentRouteList, completedTasks]);
+
+  // 新增：生成 Google Maps 批量路線
+  const handleOpenBatchRoute = () => {
+    // 1. 找出所有未完成的景點
+    const pendingSpots = currentRouteList.filter(s => !completedTasks.includes(s.name));
+
+    if (pendingSpots.length === 0) {
+      alert("恭喜！本區所有景點已完成。");
+      return;
+    }
+
+    // 2. Google Maps 網址限制約 10 個中途點，所以我們只取前 10 個
+    const batchSize = 10;
+    const batch = pendingSpots.slice(0, batchSize);
+
+    if (batch.length < 2) {
+      // 如果只剩 1 個，直接導航去那裡
+      window.open(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(batch[0].name + " 香港")}`, '_blank');
+      return;
+    }
+
+    // 3. 構建起點、終點和中途點
+    const origin = batch[0].name + " 香港";
+    const destination = batch[batch.length - 1].name + " 香港";
+    
+    // 中間的點作為 waypoints
+    const waypoints = batch.slice(1, -1).map(s => s.name + " 香港").join('|');
+
+    // 4. 生成 URL
+    const url = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(destination)}&waypoints=${encodeURIComponent(waypoints)}&travelmode=driving`;
+    
+    window.open(url, '_blank');
+  };
+
+  const getTimeIcon = (type) => {
+    switch(type) {
+      case 'morning': return <CloudSun className="w-4 h-4 text-orange-500" />;
+      case 'sunset': return <Sun className="w-4 h-4 text-red-500" />;
+      case 'night': return <Moon className="w-4 h-4 text-purple-600" />;
+      default: return <Sun className="w-4 h-4 text-yellow-500" />;
+    }
+  };
+
+  const getTimeColor = (type) => {
+    switch(type) {
+      case 'morning': return 'bg-orange-50 text-orange-700 border-orange-200';
+      case 'sunset': return 'bg-red-50 text-red-700 border-red-200';
+      case 'night': return 'bg-purple-50 text-purple-700 border-purple-200';
+      default: return 'bg-yellow-50 text-yellow-700 border-yellow-200';
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50 font-sans text-gray-800 flex flex-col">
+      
+      {/* Header */}
+      <div className="bg-slate-900 text-white sticky top-0 z-40 shadow-md">
+        <div className="max-w-4xl mx-auto px-4 py-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Map className="w-6 h-6 text-blue-400" />
+              <h1 className="font-bold text-lg tracking-tight">18 區外勤路線 (順路版)</h1>
+            </div>
+            
+            <button 
+              onClick={() => setShowDistrictMenu(!showDistrictMenu)}
+              className="flex items-center gap-1 bg-slate-800 hover:bg-slate-700 border border-slate-600 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors"
+            >
+              {showDistrictMenu ? <ArrowDown className="w-4 h-4 rotate-180" /> : <LayoutGrid className="w-4 h-4" />}
+              <span>{showDistrictMenu ? "收起選單" : "切換區域"}</span>
+            </button>
+          </div>
+          
+          {!showDistrictMenu && (
+            <div className="mt-3 flex items-center justify-between text-sm text-slate-400 border-t border-slate-800 pt-2">
+              <span>當前區域: <span className="text-white font-bold">{selectedDistrict}</span></span>
+              <span className="text-blue-300">進度: {progress.done}/{progress.total}</span>
+            </div>
+          )}
+        </div>
+
+        {/* Mega Menu */}
+        {showDistrictMenu && (
+          <div className="border-t border-slate-700 bg-slate-900 shadow-xl max-h-[70vh] overflow-y-auto animate-in slide-in-from-top-2">
+            <div className="max-w-4xl mx-auto p-4 grid gap-6">
+              {Object.entries(HK_18_DISTRICTS_DATA).map(([regionName, districts]) => (
+                <div key={regionName}>
+                  <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 pl-1">{regionName}</h3>
+                  <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2">
+                    {Object.keys(districts).map(district => (
+                      <button
+                        key={district}
+                        onClick={() => {
+                          setSelectedDistrict(district);
+                          setShowDistrictMenu(false);
+                        }}
+                        className={`px-2 py-2 rounded-md text-sm font-medium transition-all border text-center truncate
+                          ${selectedDistrict === district 
+                            ? 'bg-blue-600 text-white border-blue-500 shadow-lg' 
+                            : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700 hover:text-white'}`}
+                      >
+                        {district}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="flex flex-col max-w-4xl mx-auto w-full p-4 gap-4">
+        
+        {/* District Info & Controls */}
+        <div className="bg-white p-5 rounded-xl shadow-sm border border-gray-200">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="text-2xl font-bold text-gray-900">{selectedDistrict}</h2>
+                <span className="px-2 py-0.5 bg-blue-100 text-blue-700 text-xs font-bold rounded-full">已智能排序</span>
+              </div>
+              <p className="text-gray-500 text-sm mt-1">共 {currentRouteList.length} 個景點，建議依序前往</p>
+            </div>
+            
+            <button 
+              onClick={() => setHideCompleted(!hideCompleted)}
+              className={`w-full sm:w-auto text-xs flex items-center justify-center gap-1.5 px-4 py-3 rounded-lg border transition-colors font-medium
+                ${hideCompleted ? 'bg-blue-50 border-blue-200 text-blue-700' : 'bg-white border-gray-200 text-gray-500 hover:bg-gray-50'}`}
+            >
+              <Filter className="w-3.5 h-3.5" />
+              {hideCompleted ? "顯示所有" : "隱藏完成"}
+            </button>
+          </div>
+
+          {/* Progress Bar */}
+          <div className="flex items-center gap-3 mb-4">
+            <div className="flex-1 bg-gray-100 rounded-full h-2.5 overflow-hidden">
+              <div 
+                className="h-full bg-blue-600 rounded-full transition-all duration-500"
+                style={{ width: `${progress.percentage}%` }}
+              ></div>
+            </div>
+            <span className="text-sm font-bold text-blue-600">{progress.percentage}%</span>
+          </div>
+
+          {/* NEW: Batch Route Button */}
+          <button 
+            onClick={handleOpenBatchRoute}
+            className="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-lg font-bold shadow-md shadow-emerald-100 transition-all active:scale-[0.98]"
+          >
+            <MapPin className="w-5 h-5" />
+            開啟 Google Maps 全程路線 (接下來 10 站)
+          </button>
+          <p className="text-center text-xs text-gray-400 mt-2">
+            * 由於 Google Maps 限制，每次導航最多支援 10 個地點。完成後請回來點擊再次生成。
+          </p>
+        </div>
+
+        {/* Route List */}
+        <div className="relative pb-12">
+          {/* Vertical Line */}
+          <div className="absolute left-6 top-6 bottom-0 w-0.5 bg-gray-200 z-0"></div>
+
+          <div className="space-y-6">
+            {currentRouteList.map((spot, index) => {
+              const isCompleted = completedTasks.includes(spot.name);
+              
+              if (hideCompleted && isCompleted) return null;
+
+              return (
+                <div key={spot.name} className="relative z-10 pl-16 group">
+                  
+                  {/* Timeline Node */}
+                  <div className={`absolute left-0 top-0 w-12 h-12 rounded-full border-4 flex items-center justify-center font-bold text-lg transition-all z-20 shadow-sm
+                    ${isCompleted 
+                      ? 'bg-green-100 border-green-500 text-green-700' 
+                      : 'bg-white border-blue-500 text-blue-600'}`}
+                  >
+                    {isCompleted ? <CheckSquare className="w-6 h-6" /> : index + 1}
+                  </div>
+
+                  {/* Card */}
+                  <div className={`bg-white rounded-xl border p-4 transition-all
+                    ${isCompleted ? 'border-gray-200 opacity-60 bg-gray-50' : 'border-gray-200 shadow-sm hover:shadow-md hover:border-blue-300'}`}
+                  >
+                    <div className="flex justify-between items-start gap-3">
+                      <div className="flex-1">
+                        <h3 className={`font-bold text-lg mb-1.5 ${isCompleted ? 'text-gray-500 line-through' : 'text-gray-900'}`}>
+                          {spot.name}
+                        </h3>
+                        
+                        <div className="flex flex-wrap gap-2 mb-3">
+                          <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold border ${getTimeColor(spot.type)}`}>
+                            {getTimeIcon(spot.type)}
+                            <span>{spot.bestTime}</span>
+                          </div>
+                        </div>
+
+                        <div className="text-sm text-gray-500 flex items-start gap-2 bg-gray-50 p-2 rounded-lg">
+                          <List className="w-4 h-4 mt-0.5 text-gray-400 flex-shrink-0" />
+                          <span className="leading-tight">{spot.tips}</span>
+                        </div>
+                      </div>
+
+                      <label className="cursor-pointer p-1 -mr-1">
+                        <input 
+                          type="checkbox" 
+                          className="hidden" 
+                          checked={isCompleted} 
+                          onChange={() => toggleTask(spot.name)}
+                        />
+                        <div className={`w-10 h-10 rounded-lg border-2 flex items-center justify-center transition-all
+                          ${isCompleted 
+                            ? 'bg-green-500 border-green-500 text-white' 
+                            : 'bg-white border-gray-200 text-gray-300 hover:border-blue-400 hover:text-blue-400'}`}
+                        >
+                          <CheckSquare className="w-6 h-6" />
+                        </div>
+                      </label>
+                    </div>
+
+                    {!isCompleted && (
+                      <div className="mt-4 pt-3 border-t border-gray-100 flex gap-3">
+                        <button 
+                          onClick={() => window.open(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(spot.name + " 香港")}`, '_blank')}
+                          className="flex-1 flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-lg text-sm font-bold transition-colors shadow-sm shadow-blue-200"
+                        >
+                          <Navigation className="w-4 h-4" />
+                          單點導航
+                        </button>
+                        <button 
+                          onClick={() => window.open(`https://www.google.com/search?tbm=isch&q=${encodeURIComponent(spot.name + " 攝影")}`, '_blank')}
+                          className="flex-1 flex items-center justify-center gap-2 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 py-2.5 rounded-lg text-sm font-bold transition-colors"
+                        >
+                          <Search className="w-4 h-4" />
+                          參考圖
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+            
+            {/* End Node */}
+            <div className="relative z-10 pl-16">
+              <div className="absolute left-3 top-0 w-6 h-6 rounded-full bg-gray-300 border-4 border-white shadow-sm"></div>
+              <div className="text-gray-400 text-sm font-medium italic pt-0.5">本區路線結束</div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    </div>
+  );
+};
+
+export default RouteApp;
